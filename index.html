@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Web Studio">
-  <title>Web Studio — 離線 HTML 檢視與編輯器</title>
+  <title>Web Studio</title>
   <link rel="manifest" href="./manifest.json">
   <link rel="apple-touch-icon" href="./apple-touch-icon.png">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%2312183a'/%3E%3Cstop offset='100%25' stop-color='%23242e6a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='112' fill='url(%23bg)'/%3E%3Cpath d='M174 168 L92 256 L174 344' fill='none' stroke='%2338bdf8' stroke-width='38' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M338 168 L420 256 L338 344' fill='none' stroke='%23a78bfa' stroke-width='38' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M282 144 L230 368' fill='none' stroke='%23f472b6' stroke-width='38' stroke-linecap='round'/%3E%3C/svg%3E">
@@ -462,7 +462,7 @@
     }
 
     .gutter {
-      width: 42px;
+      width: 44px;
       padding: 12px 8px 12px 4px;
       background: var(--gutter-bg);
       border-right: 1px solid var(--border);
@@ -471,10 +471,20 @@
       font-size: var(--editor-font-size);
       line-height: var(--editor-line-height);
       text-align: right;
-      white-space: pre;
       user-select: none;
       overflow: hidden;
       flex-shrink: 0;
+    }
+    .g-ln {
+      display: block;
+      line-height: var(--editor-line-height);
+    }
+    .ln-mark {
+      display: inline;
+      width: 0;
+      height: 0;
+      font-size: 0;
+      line-height: 0;
     }
 
     .code-area {
@@ -1437,19 +1447,42 @@
             pos = m.end;
           });
           if (pos < code.length) out += highlightCode(code.slice(pos));
+          out = '<span class="ln-mark"></span>' + out.replace(/\n/g, '\n<span class="ln-mark"></span>');
           codeHighlight.innerHTML = out + (code.endsWith('\n') ? '\n' : '');
         } else {
-          codeHighlight.innerHTML = highlightCode(code) + (code.endsWith('\n') ? '\n' : '');
+          let html = highlightCode(code);
+          html = '<span class="ln-mark"></span>' + html.replace(/\n/g, '\n<span class="ln-mark"></span>');
+          codeHighlight.innerHTML = html + (code.endsWith('\n') ? '\n' : '');
         }
         updateGutter(code);
         updateStats();
       }
 
       function updateGutter(code) {
-        const lines = code.split('\n').length;
-        let nums = '';
-        for (let i = 1; i <= lines; i++) nums += i + '\n';
-        gutter.textContent = nums;
+        const lineHeight = Math.round(state.fontSize * 1.55);
+        if (!state.wrap) {
+          const lines = code.split('\n').length;
+          let html = '';
+          for (let i = 1; i <= lines; i++) {
+            html += '<div class="g-ln" style="height:' + lineHeight + 'px">' + i + '</div>';
+          }
+          gutter.innerHTML = html;
+          return;
+        }
+        const marks = codeHighlight.querySelectorAll('.ln-mark');
+        const n = marks.length;
+        if (n === 0) {
+          gutter.innerHTML = '<div class="g-ln">1</div>';
+          return;
+        }
+        const tops = new Array(n);
+        for (let i = 0; i < n; i++) tops[i] = marks[i].offsetTop;
+        let html = '';
+        for (let i = 0; i < n; i++) {
+          const h = (i + 1 < n) ? Math.max(lineHeight, tops[i + 1] - tops[i]) : lineHeight;
+          html += '<div class="g-ln" style="height:' + h + 'px">' + (i + 1) + '</div>';
+        }
+        gutter.innerHTML = html;
       }
 
       function updateStats() {
@@ -1741,6 +1774,13 @@
         $('btn-autorun').classList.toggle('on', state.autoRun);
         document.documentElement.style.setProperty('--editor-font-size', state.fontSize + 'px');
         document.documentElement.style.setProperty('--editor-line-height', Math.round(state.fontSize * 1.55) + 'px');
+        if (codeInput.value) updateGutter(codeInput.value);
+      }
+
+      if (typeof ResizeObserver !== 'undefined') {
+        new ResizeObserver(() => {
+          if (state.wrap && codeInput.value) updateGutter(codeInput.value);
+        }).observe(codeInput);
       }
 
       function syncScroll() {
