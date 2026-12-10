@@ -377,8 +377,7 @@
     /* Search & Replace Bar */
     .search-bar {
       display: none;
-      flex-wrap: wrap;
-      align-items: center;
+      flex-direction: column;
       gap: 6px;
       padding: 7px 10px;
       background: var(--bg-surface);
@@ -387,13 +386,16 @@
     }
     .search-bar.open { display: flex; }
 
-    .search-group {
+    .search-row {
       display: flex;
       align-items: center;
       gap: 4px;
-      flex: 1;
-      min-width: 200px;
+      width: 100%;
     }
+    .search-row.replace-row { display: none; }
+    .search-bar.show-replace .search-row.replace-row { display: flex; }
+    .search-bar .btn { height: 28px; flex-shrink: 0; }
+    .search-bar .btn-icon { width: 28px; }
 
     .input-sm {
       flex: 1;
@@ -547,8 +549,8 @@
     .tok-num { color: var(--syn-num); }
     .tok-prop { color: var(--syn-css-prop); }
     .tok-doc { color: var(--syn-doctype); }
-    mark.hl-match { background: var(--match-bg); color: inherit; border-radius: 2px; }
-    mark.hl-match.active { background: var(--match-active); outline: 1px solid var(--warn); }
+    mark.hl-match { background: var(--match-bg); color: var(--text-primary); border-radius: 2px; }
+    mark.hl-match.active { background: var(--match-active); color: var(--text-primary); box-shadow: 0 0 0 1.5px var(--warn); }
 
     /* Status Bar */
     .status-bar {
@@ -744,6 +746,22 @@
     .template-item:hover { border-color: var(--accent); background: var(--bg-elevated); }
     .template-title { font-weight: 600; font-size: 13px; margin-bottom: 2px; }
     .template-desc { font-size: 12px; color: var(--text-secondary); }
+    .outline-list { display: flex; flex-direction: column; gap: 4px; max-height: 260px; overflow-y: auto; margin-top: 10px; }
+    .outline-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 7px 10px; border-radius: 7px; border: 1px solid var(--border);
+      background: var(--bg-app); color: var(--text-primary); font-family: var(--font-mono);
+      font-size: 12px; cursor: pointer; text-align: left;
+    }
+    .outline-item:hover { border-color: var(--accent); background: var(--bg-elevated); }
+    .outline-ln { color: var(--text-muted); font-size: 11px; flex-shrink: 0; }
+    .storage-bar-bg { width: 100%; height: 8px; border-radius: 999px; background: var(--bg-app); border: 1px solid var(--border); overflow: hidden; margin: 8px 0 12px; }
+    .storage-bar-fill { height: 100%; background: var(--accent); transition: width 0.2s; }
+    .storage-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 10px; border-radius: 7px; border: 1px solid var(--border);
+      background: var(--bg-app); font-size: 12px; margin-bottom: 6px;
+    }
 
     /* Toast */
     .toast {
@@ -866,23 +884,26 @@
       <!-- Editor Pane -->
       <section class="pane" id="editor-pane">
         <div class="search-bar" id="search-bar">
-          <div class="search-group">
+          <div class="search-row">
+            <button class="btn btn-icon" id="btn-toggle-replace" title="顯示/隱藏取代">▸</button>
             <input type="text" class="input-sm" id="search-input" placeholder="搜尋關鍵字...">
             <span class="search-count" id="search-count">0/0</span>
             <button class="btn btn-icon" id="btn-case" title="區分大小寫">Aa</button>
             <button class="btn btn-icon" id="btn-regex" title="正規表達式">.*</button>
-            <button class="btn btn-icon" id="btn-prev" title="上一個">↑</button>
-            <button class="btn btn-icon" id="btn-next" title="下一個">↓</button>
+            <button class="btn btn-icon" id="btn-prev" title="上一個 (Shift+Enter)">↑</button>
+            <button class="btn btn-icon" id="btn-next" title="下一個 (Enter)">↓</button>
+            <button class="btn btn-icon" id="btn-search-close" title="關閉搜尋 (Esc)">✕</button>
           </div>
-          <div class="search-group">
+          <div class="search-row replace-row">
             <input type="text" class="input-sm" id="replace-input" placeholder="取代為...">
-            <button class="btn" id="btn-replace">取代</button>
-            <button class="btn" id="btn-replace-all">全部</button>
-            <button class="btn btn-icon" id="btn-search-close" title="關閉搜尋">✕</button>
+            <button class="btn" id="btn-replace" style="padding:0 10px;width:auto;">取代</button>
+            <button class="btn" id="btn-replace-all" style="padding:0 10px;width:auto;">全部取代</button>
           </div>
         </div>
 
         <div class="snippet-bar" id="snippet-bar" aria-label="快捷語法工具列">
+          <button class="snip-btn" id="btn-undo" title="復原 (Ctrl/Cmd+Z)">↶</button>
+          <button class="snip-btn" id="btn-redo" title="重做 (Ctrl/Cmd+Shift+Z)">↷</button>
           <button class="snip-btn" data-snip="&lt;div&gt;&lt;/div&gt;">&lt;div&gt;</button>
           <button class="snip-btn" data-snip="&lt;button&gt;Action&lt;/button&gt;">&lt;button&gt;</button>
           <button class="snip-btn" data-snip="&lt;style&gt;&#10;  &#10;&lt;/style&gt;">&lt;style&gt;</button>
@@ -891,6 +912,7 @@
           <button class="snip-btn" data-snip="console.log();">log()</button>
           <button class="snip-btn" data-snip="{}">{}</button>
           <button class="snip-btn" data-snip="&lt;&gt;">&lt;&gt;</button>
+          <button class="snip-btn" id="btn-format" title="一鍵美化排版程式碼">排版</button>
           <button class="snip-btn" id="btn-copy-code">複製全文</button>
           <button class="snip-btn" id="btn-rename-file">更名</button>
         </div>
@@ -905,7 +927,7 @@
 
         <div class="status-bar">
           <div class="status-group">
-            <span id="cursor-pos">Ln 1, Col 1</span>
+            <button class="status-btn" id="cursor-pos" title="點按跳至指定行數或大綱">Ln 1, Col 1</button>
             <span id="char-count">0 字元</span>
           </div>
           <div class="status-group">
@@ -913,6 +935,7 @@
             <button class="status-btn" id="btn-font-dec" title="縮小字體">A-</button>
             <button class="status-btn" id="btn-font-inc" title="放大字體">A+</button>
             <button class="status-btn on" id="btn-autorun">即時預覽: 開</button>
+            <button class="status-btn" id="btn-storage" title="管理遊戲存檔與備份">存檔</button>
           </div>
         </div>
       </section>
@@ -984,6 +1007,46 @@
         </ul>
         <p style="color: var(--text-primary); font-weight: 600;">3. 安全隔離架構</p>
         <p style="margin-bottom: 0;">所有語法解析與渲染均於本機完成，零第三方外部腳本；預覽區採用嚴格沙盒隔離，防止預覽文件存取編輯器儲存空間。</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Go to Line & Outline Modal -->
+  <div class="modal-backdrop" id="modal-goto">
+    <div class="modal-card" style="max-width: 400px;">
+      <div class="modal-header">
+        <span>跳至行數 / 程式碼大綱</span>
+        <button class="btn btn-icon" id="close-goto">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="display:flex;gap:6px;">
+          <input type="number" min="1" class="input-sm" id="goto-input" placeholder="輸入行號 (例如: 120)">
+          <button class="btn btn-primary" id="confirm-goto" style="height:28px;">跳轉</button>
+        </div>
+        <div class="outline-list" id="outline-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Storage Manager & Backup Modal -->
+  <div class="modal-backdrop" id="modal-storage">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span>本機遊戲存檔與空間管理</span>
+        <button class="btn btn-icon" id="close-storage">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-primary);font-weight:600;">
+          <span>總使用空間</span>
+          <span id="storage-usage-text">0 KB / 5,120 KB</span>
+        </div>
+        <div class="storage-bar-bg"><div class="storage-bar-fill" id="storage-bar-fill" style="width:0%"></div></div>
+        <div style="display:flex;gap:8px;margin-bottom:14px;">
+          <button class="btn" id="btn-export-saves" style="flex:1;">匯出全部備份 (.json)</button>
+          <button class="btn" id="btn-import-saves" style="flex:1;">匯入備份 (.json)</button>
+          <input type="file" id="import-saves-input" accept=".json" hidden>
+        </div>
+        <div id="storage-list"></div>
       </div>
     </div>
   </div>
@@ -1257,6 +1320,56 @@
       };
 
       let runTimer = null;
+      let hlTimer = null;
+      let saveTimer = null;
+      let lastHistoryTime = 0;
+      const historyMap = new Map();
+
+      function getHistory(id) {
+        if (!historyMap.has(id)) historyMap.set(id, { undo: [], redo: [] });
+        return historyMap.get(id);
+      }
+
+      function pushHistory(force = false) {
+        const f = getActiveFile();
+        if (!f) return;
+        const h = getHistory(f.id);
+        const now = Date.now();
+        const val = codeInput.value;
+        if (h.undo.length > 0 && h.undo[h.undo.length - 1] === val) return;
+        if (!force && now - lastHistoryTime < 650 && h.undo.length > 0) {
+          h.undo[h.undo.length - 1] = val;
+        } else {
+          h.undo.push(val);
+          if (h.undo.length > 60) h.undo.shift();
+          lastHistoryTime = now;
+        }
+        h.redo.length = 0;
+      }
+
+      function doUndo() {
+        const f = getActiveFile();
+        if (!f) return;
+        const h = getHistory(f.id);
+        if (h.undo.length <= 1) { showToast('沒有可復原的操作'); return; }
+        const cur = h.undo.pop();
+        h.redo.push(cur);
+        codeInput.value = h.undo[h.undo.length - 1];
+        onCodeChanged(true);
+        showToast('已復原');
+      }
+
+      function doRedo() {
+        const f = getActiveFile();
+        if (!f) return;
+        const h = getHistory(f.id);
+        if (h.redo.length === 0) { showToast('沒有可重做的操作'); return; }
+        const next = h.redo.pop();
+        h.undo.push(next);
+        codeInput.value = next;
+        onCodeChanged(true);
+        showToast('已重做');
+      }
 
       const $ = (id) => document.getElementById(id);
       const appShell = $('app-shell');
@@ -1684,7 +1797,10 @@
 
         if (searchState.matches.length > 0) {
           searchState.currentIndex = 0;
-          if (jumpToFirst) focusMatch(0);
+          if (jumpToFirst) {
+            focusMatch(0);
+            return;
+          }
         }
         updateSearchCounter();
         renderEditorHighlight();
@@ -1699,18 +1815,22 @@
       function focusMatch(idx) {
         if (searchState.matches.length === 0) return;
         searchState.currentIndex = (idx + searchState.matches.length) % searchState.matches.length;
-        const m = searchState.matches[searchState.currentIndex];
-        codeInput.focus();
-        codeInput.setSelectionRange(m.start, m.end);
-        const linesBefore = codeInput.value.slice(0, m.start).split('\n').length - 1;
-        const targetTop = Math.max(0, linesBefore * state.fontSize * 1.55 - codeInput.clientHeight / 3);
-        codeInput.scrollTop = targetTop;
-        syncScroll();
         updateSearchCounter();
         renderEditorHighlight();
+        const activeMark = codeHighlight.querySelector('mark.hl-match.active');
+        if (activeMark) {
+          const targetTop = Math.max(0, activeMark.offsetTop - codeInput.clientHeight / 3);
+          codeInput.scrollTop = targetTop;
+          if (!state.wrap) {
+            const targetLeft = Math.max(0, activeMark.offsetLeft - codeInput.clientWidth / 3);
+            codeInput.scrollLeft = targetLeft;
+          }
+          syncScroll();
+        }
       }
 
       function replaceOne() {
+        pushHistory(true);
         if (searchState.matches.length === 0 || searchState.currentIndex < 0) return;
         const m = searchState.matches[searchState.currentIndex];
         const rep = replaceInput.value;
@@ -1721,6 +1841,7 @@
       }
 
       function replaceAll() {
+        pushHistory(true);
         if (!searchState.query || searchState.matches.length === 0) return;
         const rep = replaceInput.value;
         const q = searchState.query;
@@ -1789,18 +1910,31 @@
         gutter.scrollTop = codeInput.scrollTop;
       }
 
-      function onCodeChanged() {
+      function onCodeChanged(skipHistory = false) {
         const f = getActiveFile();
-        if (f) f.code = codeInput.value;
-        if (searchBar.classList.contains('open') && searchState.query) {
-          runSearch(false);
+        const val = codeInput.value;
+        if (f) f.code = val;
+        if (!skipHistory) pushHistory(false);
+        updateStats();
+
+        const isLarge = val.length > 30000;
+        clearTimeout(hlTimer);
+        if (isLarge) {
+          hlTimer = setTimeout(() => {
+            if (searchBar.classList.contains('open') && searchState.query) runSearch(false);
+            else renderEditorHighlight();
+          }, 140);
         } else {
-          renderEditorHighlight();
+          if (searchBar.classList.contains('open') && searchState.query) runSearch(false);
+          else renderEditorHighlight();
         }
-        saveState();
+
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(saveState, isLarge ? 450 : 120);
+
         if (state.autoRun) {
           clearTimeout(runTimer);
-          runTimer = setTimeout(runPreview, 320);
+          runTimer = setTimeout(runPreview, isLarge ? 550 : 320);
         }
       }
 
@@ -1812,10 +1946,17 @@
       codeInput.addEventListener('keydown', (e) => {
         if (e.key === 'Tab') {
           e.preventDefault();
+          pushHistory(true);
           insertAtCursor('  ');
         } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
           e.preventDefault();
           toggleSearch(true);
+        } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+          e.preventDefault();
+          if (e.shiftKey) doRedo(); else doUndo();
+        } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+          e.preventDefault();
+          doRedo();
         }
       });
 
@@ -1912,11 +2053,19 @@
 
       $('btn-search').addEventListener('click', () => toggleSearch());
       $('btn-search-close').addEventListener('click', () => toggleSearch(false));
-      searchInput.addEventListener('input', () => runSearch(false));
+      $('btn-toggle-replace').addEventListener('click', () => {
+        const show = searchBar.classList.toggle('show-replace');
+        $('btn-toggle-replace').textContent = show ? '▾' : '▸';
+        if (show) replaceInput.focus();
+      });
+      searchInput.addEventListener('input', () => runSearch(true));
       searchInput.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
           e.preventDefault();
           focusMatch(searchState.currentIndex + (e.shiftKey ? -1 : 1));
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          toggleSearch(false);
         }
       });
       $('btn-prev').addEventListener('click', () => focusMatch(searchState.currentIndex - 1));
@@ -2076,9 +2225,210 @@
       setViewMode(state.viewMode);
       const active = getActiveFile();
       codeInput.value = active ? active.code : '';
+      pushHistory(true);
       renderTabs();
       renderEditorHighlight();
       runPreview();
+
+      // --- Undo/Redo, Formatter, Go-to-Line & Storage Manager Handlers ---
+      $('btn-undo').addEventListener('click', doUndo);
+      $('btn-redo').addEventListener('click', doRedo);
+
+      function formatHTMLCode(raw) {
+        const voidTags = new Set(['area','base','br','col','embed','hr','img','input','link','meta','param','source','track','wbr']);
+        let formatted = raw
+          .replace(/>\s*</g, '>\n<')
+          .split('\n')
+          .map(l => l.trim())
+          .filter(Boolean);
+        let indent = 0;
+        const out = [];
+        let inRawBlock = false;
+        for (const line of formatted) {
+          if (inRawBlock) {
+            if (/^<\/(script|style)>/i.test(line)) {
+              indent = Math.max(0, indent - 1);
+              inRawBlock = false;
+              out.push('  '.repeat(indent) + line);
+            } else {
+              out.push('  '.repeat(indent) + line);
+            }
+            continue;
+          }
+          const isClose = /^<\//.test(line);
+          if (isClose) indent = Math.max(0, indent - 1);
+          out.push('  '.repeat(indent) + line);
+          const openMatch = line.match(/^<([a-zA-Z0-9:-]+)(\s|>|$)/);
+          if (openMatch && !isClose && !line.endsWith('/>')) {
+            const tag = openMatch[1].toLowerCase();
+            if (!voidTags.has(tag) && !line.includes('</' + tag + '>')) {
+              indent++;
+              if (tag === 'script' || tag === 'style') inRawBlock = true;
+            }
+          }
+        }
+        return out.join('\n');
+      }
+
+      $('btn-format').addEventListener('click', () => {
+        pushHistory(true);
+        codeInput.value = formatHTMLCode(codeInput.value);
+        pushHistory(true);
+        onCodeChanged(true);
+        showToast('已完成程式碼排版');
+      });
+
+      function jumpToLine(lineNum) {
+        const lines = codeInput.value.split('\n');
+        const target = Math.max(1, Math.min(lines.length, lineNum));
+        let offset = 0;
+        for (let i = 0; i < target - 1; i++) offset += lines[i].length + 1;
+        codeInput.focus();
+        codeInput.setSelectionRange(offset, offset);
+        const marks = codeHighlight.querySelectorAll('.ln-mark');
+        if (marks[target - 1]) {
+          codeInput.scrollTop = Math.max(0, marks[target - 1].offsetTop - codeInput.clientHeight / 3);
+          syncScroll();
+        }
+        updateStats();
+        $('modal-goto').classList.remove('open');
+      }
+
+      $('cursor-pos').addEventListener('click', () => {
+        const lines = codeInput.value.split('\n');
+        const list = $('outline-list');
+        list.innerHTML = '';
+        const items = [];
+        lines.forEach((ln, idx) => {
+          const t = ln.trim();
+          if (/^<(style|script|body|head)(\s|>)/i.test(t)) {
+            items.push({ label: t.slice(0, 42), line: idx + 1 });
+          } else {
+            const fn = t.match(/^(?:async\s+)?function\s+([a-zA-Z0-9_$]+)\s*\(|^class\s+([a-zA-Z0-9_$]+)/);
+            if (fn) items.push({ label: (fn[1] ? 'fn ' + fn[1] + '()' : 'class ' + fn[2]), line: idx + 1 });
+          }
+        });
+        if (items.length === 0) {
+          list.innerHTML = '<div style="font-size:12px;color:var(--text-muted);padding:6px 0;">未偵測到區塊或函式大綱</div>';
+        } else {
+          items.slice(0, 80).forEach((it) => {
+            const btn = document.createElement('button');
+            btn.className = 'outline-item';
+            btn.innerHTML = `<span>${esc(it.label)}</span><span class="outline-ln">Ln ${it.line}</span>`;
+            btn.addEventListener('click', () => jumpToLine(it.line));
+            list.appendChild(btn);
+          });
+        }
+        $('goto-input').value = '';
+        $('modal-goto').classList.add('open');
+        $('goto-input').focus();
+      });
+      $('close-goto').addEventListener('click', () => $('modal-goto').classList.remove('open'));
+      $('confirm-goto').addEventListener('click', () => {
+        const n = parseInt($('goto-input').value, 10);
+        if (!isNaN(n)) jumpToLine(n);
+      });
+      $('goto-input').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          const n = parseInt($('goto-input').value, 10);
+          if (!isNaN(n)) jumpToLine(n);
+        }
+      });
+
+      function renderStorageModal() {
+        const list = $('storage-list');
+        list.innerHTML = '';
+        let totalBytes = 0;
+        const saves = [];
+        try {
+          for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            const v = localStorage.getItem(k) || '';
+            totalBytes += (k.length + v.length) * 2;
+            if (k && k.startsWith('ws_app_store_file_')) {
+              const name = decodeURIComponent(k.slice('ws_app_store_file_'.length));
+              saves.push({ key: k, name, bytes: v.length * 2 });
+            }
+          }
+        } catch (e) {}
+
+        const totalKB = (totalBytes / 1024).toFixed(1);
+        const pct = Math.min(100, Math.round((totalBytes / (5120 * 1024)) * 100));
+        $('storage-usage-text').textContent = `${totalKB} KB / 5,120 KB (${pct}%)`;
+        $('storage-bar-fill').style.width = pct + '%';
+
+        if (saves.length === 0) {
+          list.innerHTML = '<div style="font-size:12px;color:var(--text-muted);text-align:center;padding:12px 0;">暫無任何遊戲存檔紀錄</div>';
+          return;
+        }
+        saves.forEach((sv) => {
+          const row = document.createElement('div');
+          row.className = 'storage-row';
+          row.innerHTML = `<div style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><strong>${esc(sv.name)}</strong> <span style="color:var(--text-muted);">(${(sv.bytes / 1024).toFixed(1)} KB)</span></div>`;
+          const del = document.createElement('button');
+          del.className = 'btn';
+          del.style.height = '26px';
+          del.textContent = '刪除';
+          del.addEventListener('click', () => {
+            try { localStorage.removeItem(sv.key); } catch (e) {}
+            renderStorageModal();
+            showToast(`已清除 ${sv.name} 存檔`);
+          });
+          row.appendChild(del);
+          list.appendChild(row);
+        });
+      }
+
+      $('btn-storage').addEventListener('click', () => {
+        renderStorageModal();
+        $('modal-storage').classList.add('open');
+      });
+      $('close-storage').addEventListener('click', () => $('modal-storage').classList.remove('open'));
+
+      $('btn-export-saves').addEventListener('click', () => {
+        const dump = {};
+        try {
+          for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (k && k.startsWith('ws_app_store_file_')) dump[k] = localStorage.getItem(k);
+          }
+        } catch (e) {}
+        const blob = new Blob([JSON.stringify(dump, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'web-studio-saves-backup.json';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('已匯出全部存檔備份');
+      });
+
+      $('btn-import-saves').addEventListener('click', () => $('import-saves-input').click());
+      $('import-saves-input').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const obj = JSON.parse(String(ev.target.result || '{}'));
+            let count = 0;
+            Object.keys(obj).forEach((k) => {
+              if (k.startsWith('ws_app_store_file_')) {
+                localStorage.setItem(k, String(obj[k]));
+                count++;
+              }
+            });
+            renderStorageModal();
+            showToast(`已還原 ${count} 個存檔`);
+          } catch (err) {
+            showToast('備份檔案格式無效');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
     })();
   </script>
 </body>
