@@ -2,7 +2,7 @@
 <html lang="zh-HK">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="theme-color" content="#ffffff">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -92,7 +92,11 @@
       padding: 0;
       width: 100%;
       height: 100%;
+      height: 100dvh;
+      max-width: 100%;
       overflow: hidden;
+      overscroll-behavior: none;
+      -webkit-text-size-adjust: 100%;
       background: var(--bg-app);
       color: var(--text-primary);
       font-family: var(--font-sans);
@@ -112,10 +116,14 @@
     }
 
     .app-shell {
+      position: fixed;
+      inset: 0;
       display: flex;
       flex-direction: column;
       width: 100%;
       height: 100%;
+      max-width: 100%;
+      overflow: hidden;
       padding-top: var(--safe-top);
       padding-bottom: var(--safe-bottom);
       padding-left: var(--safe-left);
@@ -129,6 +137,10 @@
       justify-content: space-between;
       gap: 8px;
       padding: 0 12px;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      overflow: hidden;
       height: 46px;
       background: var(--bg-surface);
       border-bottom: 1px solid var(--border);
@@ -139,6 +151,8 @@
       display: flex;
       align-items: center;
       gap: 8px;
+      min-width: 0;
+      overflow: hidden;
       flex-shrink: 0;
     }
 
@@ -537,6 +551,9 @@
       resize: none;
       outline: none;
       -webkit-text-fill-color: transparent;
+      -webkit-user-select: text;
+      user-select: text;
+      touch-action: manipulation;
     }
 
     .code-input::selection { background: rgba(56, 189, 248, 0.28); }
@@ -602,7 +619,9 @@
 
     .preview-stage {
       flex: 1;
+      min-width: 0;
       min-height: 0;
+      max-width: 100%;
       display: flex;
       justify-content: center;
       align-items: stretch;
@@ -761,6 +780,25 @@
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
       padding: 8px 10px; border-radius: 7px; border: 1px solid var(--border);
       background: var(--bg-app); font-size: 12px; margin-bottom: 6px;
+    }
+    .storage-row-left {
+      display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; cursor: pointer;
+    }
+    .storage-check {
+      width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; flex-shrink: 0; margin: 0;
+    }
+    .storage-select-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 11.5px; color: var(--text-secondary); margin-bottom: 8px; padding: 0 2px;
+    }
+    .storage-badge {
+      font-size: 10.5px; font-weight: 600; padding: 2px 6px; border-radius: 999px; flex-shrink: 0;
+    }
+    .storage-badge.new {
+      background: rgba(16, 185, 129, 0.14); color: var(--success); border: 1px solid rgba(16, 185, 129, 0.25);
+    }
+    .storage-badge.overwrite {
+      background: rgba(245, 158, 11, 0.14); color: var(--warn); border: 1px solid rgba(245, 158, 11, 0.25);
     }
 
     /* Toast */
@@ -1037,16 +1075,47 @@
       </div>
       <div class="modal-body">
         <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-primary);font-weight:600;">
-          <span>總使用空間</span>
-          <span id="storage-usage-text">0 KB / 5,120 KB</span>
+          <span>IndexedDB 使用空間</span>
+          <span id="storage-usage-text">計算中...</span>
         </div>
         <div class="storage-bar-bg"><div class="storage-bar-fill" id="storage-bar-fill" style="width:0%"></div></div>
-        <div style="display:flex;gap:8px;margin-bottom:14px;">
-          <button class="btn" id="btn-export-saves" style="flex:1;">匯出全部備份 (.json)</button>
+        <div style="display:flex;gap:8px;margin-bottom:12px;">
+          <button class="btn" id="btn-export-saves" style="flex:1;">匯出已選備份 (.json)</button>
           <button class="btn" id="btn-import-saves" style="flex:1;">匯入備份 (.json)</button>
           <input type="file" id="import-saves-input" accept=".json" hidden>
         </div>
+        <div class="storage-select-bar" id="storage-select-bar" style="display:none;">
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--text-primary);">
+            <input type="checkbox" class="storage-check" id="storage-select-all">
+            <span>全選</span>
+          </label>
+          <span id="storage-selected-count">已選 0 個</span>
+        </div>
         <div id="storage-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Selective Import Picker Modal -->
+  <div class="modal-backdrop" id="modal-import-picker" style="z-index: 95;">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span>選擇要匯入的存檔</span>
+        <button class="btn btn-icon" id="close-import-picker">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="storage-select-bar">
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--text-primary);">
+            <input type="checkbox" class="storage-check" id="import-select-all" checked>
+            <span>全選</span>
+          </label>
+          <span id="import-selected-count">已選 0 個</span>
+        </div>
+        <div id="import-picker-list" style="max-height: 280px; overflow-y: auto; margin-bottom: 14px;"></div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;">
+          <button class="btn" id="cancel-import-picker">取消</button>
+          <button class="btn btn-primary" id="confirm-import-picker">匯入已選</button>
+        </div>
       </div>
     </div>
   </div>
@@ -1389,7 +1458,100 @@
       const replaceInput = $('replace-input');
       const searchCount = $('search-count');
 
-      function loadState() {
+      // --- IndexedDB Persistence Layer (with auto migration from localStorage) ---
+      const IDB_NAME = 'web_studio_db';
+      const IDB_VERSION = 1;
+      const STORE_APP = 'app_state';
+      const STORE_FILES = 'files';
+      const STORE_SAVES = 'game_saves';
+      let idb = null;
+      const gameSavesCache = new Map();
+
+      function openIDB() {
+        return new Promise((resolve) => {
+          if (typeof indexedDB === 'undefined') { resolve(null); return; }
+          try {
+            const req = indexedDB.open(IDB_NAME, IDB_VERSION);
+            req.onupgradeneeded = (ev) => {
+              const db = ev.target.result;
+              if (!db.objectStoreNames.contains(STORE_APP)) db.createObjectStore(STORE_APP, { keyPath: 'key' });
+              if (!db.objectStoreNames.contains(STORE_FILES)) db.createObjectStore(STORE_FILES, { keyPath: 'id' });
+              if (!db.objectStoreNames.contains(STORE_SAVES)) db.createObjectStore(STORE_SAVES, { keyPath: 'key' });
+            };
+            req.onsuccess = (ev) => resolve(ev.target.result);
+            req.onerror = () => resolve(null);
+            req.onblocked = () => resolve(null);
+          } catch (e) {
+            resolve(null);
+          }
+        });
+      }
+
+      function idbGet(storeName, key) {
+        return new Promise((resolve) => {
+          if (!idb) { resolve(undefined); return; }
+          try {
+            const tx = idb.transaction(storeName, 'readonly');
+            const req = tx.objectStore(storeName).get(key);
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => resolve(undefined);
+          } catch (e) { resolve(undefined); }
+        });
+      }
+
+      function idbGetAll(storeName) {
+        return new Promise((resolve) => {
+          if (!idb) { resolve([]); return; }
+          try {
+            const tx = idb.transaction(storeName, 'readonly');
+            const req = tx.objectStore(storeName).getAll();
+            req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
+            req.onerror = () => resolve([]);
+          } catch (e) { resolve([]); }
+        });
+      }
+
+      function idbPut(storeName, value) {
+        return new Promise((resolve) => {
+          if (!idb) { resolve(false); return; }
+          try {
+            const tx = idb.transaction(storeName, 'readwrite');
+            tx.objectStore(storeName).put(value);
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => resolve(false);
+          } catch (e) { resolve(false); }
+        });
+      }
+
+      function idbDelete(storeName, key) {
+        return new Promise((resolve) => {
+          if (!idb) { resolve(false); return; }
+          try {
+            const tx = idb.transaction(storeName, 'readwrite');
+            tx.objectStore(storeName).delete(key);
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => resolve(false);
+          } catch (e) { resolve(false); }
+        });
+      }
+
+      function idbSyncAllFiles(files) {
+        return new Promise((resolve) => {
+          if (!idb) { resolve(false); return; }
+          try {
+            const tx = idb.transaction(STORE_FILES, 'readwrite');
+            const store = tx.objectStore(STORE_FILES);
+            store.clear();
+            files.forEach((f, idx) => {
+              store.put({ id: f.id, name: f.name, code: f.code, order: idx });
+            });
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => resolve(false);
+          } catch (e) { resolve(false); }
+        });
+      }
+
+      function loadStateFromLocalStorageFallback() {
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
           if (raw) {
@@ -1404,6 +1566,89 @@
             if (parsed.fontSize) state.fontSize = parsed.fontSize;
           }
         } catch (e) {}
+      }
+
+      async function loadState() {
+        idb = await openIDB();
+        if (idb) {
+          const cfg = await idbGet(STORE_APP, 'config');
+          const idbFiles = await idbGetAll(STORE_FILES);
+          const idbSaves = await idbGetAll(STORE_SAVES);
+
+          idbSaves.forEach((rec) => {
+            if (rec && rec.key && rec.data && typeof rec.data === 'object') {
+              gameSavesCache.set(rec.key, rec.data);
+            }
+          });
+
+          if (cfg) {
+            if (cfg.theme) state.theme = cfg.theme;
+            if (typeof cfg.wrap === 'boolean') state.wrap = cfg.wrap;
+            if (typeof cfg.autoRun === 'boolean') state.autoRun = cfg.autoRun;
+            if (cfg.fontSize) state.fontSize = cfg.fontSize;
+            if (cfg.activeId) state.activeId = cfg.activeId;
+          }
+
+          if (idbFiles.length > 0) {
+            idbFiles.sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+            state.files = idbFiles.map(f => ({ id: f.id, name: f.name, code: f.code || '' }));
+            if (!state.files.some(f => f.id === state.activeId)) {
+              state.activeId = state.files[0].id;
+            }
+          }
+
+          // One-time migration from legacy localStorage
+          if (!cfg || !cfg.migratedFromLS) {
+            let migratedCount = 0;
+            if (state.files.length === 0) {
+              loadStateFromLocalStorageFallback();
+              if (state.files.length > 0) {
+                await idbSyncAllFiles(state.files);
+                migratedCount += state.files.length;
+              }
+            }
+            try {
+              for (let i = 0; i < localStorage.length; i++) {
+                const k = localStorage.key(i);
+                if (k && k.startsWith('ws_app_store_file_') && !gameSavesCache.has(k)) {
+                  const raw = localStorage.getItem(k);
+                  const data = raw ? JSON.parse(raw) : {};
+                  if (data && typeof data === 'object') {
+                    const name = decodeURIComponent(k.slice('ws_app_store_file_'.length));
+                    gameSavesCache.set(k, data);
+                    await idbPut(STORE_SAVES, { key: k, name, data, updatedAt: Date.now() });
+                    migratedCount++;
+                  }
+                }
+              }
+            } catch (e) {}
+            await idbPut(STORE_APP, {
+              key: 'config',
+              activeId: state.activeId,
+              theme: state.theme,
+              wrap: state.wrap,
+              autoRun: state.autoRun,
+              fontSize: state.fontSize,
+              migratedFromLS: true
+            });
+            if (migratedCount > 0) {
+              setTimeout(() => showToast('已自動將舊存檔遷移至 IndexedDB'), 400);
+            }
+          }
+        } else {
+          // Fallback if IndexedDB is blocked
+          loadStateFromLocalStorageFallback();
+          try {
+            for (let i = 0; i < localStorage.length; i++) {
+              const k = localStorage.key(i);
+              if (k && k.startsWith('ws_app_store_file_')) {
+                const raw = localStorage.getItem(k);
+                const data = raw ? JSON.parse(raw) : {};
+                if (data && typeof data === 'object') gameSavesCache.set(k, data);
+              }
+            }
+          } catch (e) {}
+        }
 
         if (state.files.length === 0) {
           state.files = [{
@@ -1412,10 +1657,24 @@
             code: TEMPLATES[0].code
           }];
           state.activeId = state.files[0].id;
+          await saveState();
         }
       }
 
-      function saveState() {
+      async function saveState() {
+        if (idb) {
+          await idbPut(STORE_APP, {
+            key: 'config',
+            activeId: state.activeId,
+            theme: state.theme,
+            wrap: state.wrap,
+            autoRun: state.autoRun,
+            fontSize: state.fontSize,
+            migratedFromLS: true
+          });
+          await idbSyncAllFiles(state.files);
+          return;
+        }
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify({
             files: state.files,
@@ -1679,21 +1938,52 @@
       }
 
       function loadFileStore(fileId) {
+        const key = getGameStorageKey(fileId);
+        if (gameSavesCache.has(key)) return gameSavesCache.get(key);
         try {
-          const raw = localStorage.getItem(getGameStorageKey(fileId));
-          return raw ? JSON.parse(raw) : {};
-        } catch (e) { return {}; }
+          const raw = localStorage.getItem(key);
+          const parsed = raw ? JSON.parse(raw) : {};
+          if (parsed && typeof parsed === 'object') {
+            gameSavesCache.set(key, parsed);
+            return parsed;
+          }
+        } catch (e) {}
+        return {};
       }
 
       function saveFileStore(fileId, data) {
+        const key = getGameStorageKey(fileId);
+        const name = String(fileId || 'default').trim().toLowerCase();
+        gameSavesCache.set(key, data);
+        if (idb) {
+          idbPut(STORE_SAVES, { key, name, data, updatedAt: Date.now() });
+          return;
+        }
         try {
-          localStorage.setItem(getGameStorageKey(fileId), JSON.stringify(data));
+          localStorage.setItem(key, JSON.stringify(data));
         } catch (e) {}
+      }
+
+      function deleteFileStoreByKey(key) {
+        gameSavesCache.delete(key);
+        if (idb) {
+          return idbDelete(STORE_SAVES, key);
+        }
+        try { localStorage.removeItem(key); } catch (e) {}
+        return Promise.resolve(true);
       }
 
       function buildBridgeScript(fileId) {
         const initData = JSON.stringify(loadFileStore(fileId)).replace(/<\/script>/gi, '<\\/scr' + 'ipt>');
-        return `<script>
+        return `<style id="ws-ios-kb-fix">
+  input, textarea, select, [contenteditable=""], [contenteditable="true"] {
+    -webkit-user-select: text !important;
+    user-select: text !important;
+    -webkit-touch-callout: default !important;
+    touch-action: manipulation !important;
+  }
+</style>
+<script>
 (function(){
   const store = ${initData};
   const sync = () => { try { window.parent.postMessage({ type: 'pw-storage-sync', data: store }, '*'); } catch(e){} };
@@ -1725,6 +2015,19 @@
       });
     } catch (err) {}
   }
+  const isEditable = (el) => el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable);
+  window.addEventListener('touchend', (e) => {
+    const t = e.target;
+    if (isEditable(t) && document.activeElement !== t) {
+      try { t.focus(); } catch (err) {}
+    }
+  }, { passive: true });
+  window.addEventListener('focusout', () => {
+    setTimeout(() => {
+      try { window.scrollTo(0, 0); } catch (err) {}
+      try { window.parent.postMessage({ type: 'pw-viewport-reset' }, '*'); } catch (err) {}
+    }, 80);
+  });
   window.addEventListener('keydown', (e) => { if (e.key === 'Escape') window.parent.postMessage({ type: 'pw-exit-fs' }, '*'); });
   window.addEventListener('touchstart', (e) => { if (e.touches && e.touches.length >= 3) window.parent.postMessage({ type: 'pw-exit-fs' }, '*'); }, { passive: true });
 })();
@@ -1758,9 +2061,53 @@
       window.addEventListener('keydown', (e) => { if (e.key === 'Escape') exitFullscreen(); });
       window.addEventListener('touchstart', (e) => { if (e.touches && e.touches.length >= 3) exitFullscreen(); }, { passive: true });
 
+      let vpTimers = [];
+      function resetViewportLayout() {
+        try { window.scrollTo(0, 0); } catch (e) {}
+        document.documentElement.scrollLeft = 0;
+        document.documentElement.scrollTop = 0;
+        document.body.scrollLeft = 0;
+        document.body.scrollTop = 0;
+
+        const vv = window.visualViewport;
+        const kbOpen = vv && (window.innerHeight - vv.height > 120);
+        appShell.style.position = 'fixed';
+        appShell.style.left = '0px';
+        appShell.style.right = '0px';
+        appShell.style.top = (kbOpen && vv ? Math.max(0, vv.offsetTop) : 0) + 'px';
+        appShell.style.width = '100%';
+        appShell.style.height = kbOpen && vv ? Math.round(vv.height) + 'px' : '100%';
+        appShell.style.bottom = kbOpen ? 'auto' : '0px';
+        workspace.classList.toggle('mobile-split', state.viewMode === 'split' && window.innerWidth < 768);
+        if (codeInput && codeInput.value && state.wrap) {
+          updateGutter(codeInput.value);
+        }
+      }
+
+      function scheduleViewportReset() {
+        vpTimers.forEach(clearTimeout);
+        vpTimers = [];
+        requestAnimationFrame(resetViewportLayout);
+        vpTimers.push(setTimeout(resetViewportLayout, 120));
+        vpTimers.push(setTimeout(resetViewportLayout, 380));
+      }
+
+      window.addEventListener('resize', scheduleViewportReset);
+      window.addEventListener('orientationchange', scheduleViewportReset);
+      window.addEventListener('pageshow', scheduleViewportReset);
+      window.addEventListener('focus', scheduleViewportReset);
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) scheduleViewportReset();
+      });
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', scheduleViewportReset);
+        window.visualViewport.addEventListener('scroll', scheduleViewportReset);
+      }
+
       window.addEventListener('message', (e) => {
         if (!e.data) return;
         if (e.data.type === 'pw-exit-fs') exitFullscreen();
+        if (e.data.type === 'pw-viewport-reset') scheduleViewportReset();
         if (e.data.type === 'pw-storage-sync' && e.data.data && typeof e.data.data === 'object') {
           const f = getActiveFile();
           if (f) saveFileStore(f.name, e.data.data);
@@ -2219,16 +2566,19 @@
         });
       }
 
-      loadState();
-      applyTheme();
-      applyEditorPrefs();
-      setViewMode(state.viewMode);
-      const active = getActiveFile();
-      codeInput.value = active ? active.code : '';
-      pushHistory(true);
-      renderTabs();
-      renderEditorHighlight();
-      runPreview();
+      (async function initApp() {
+        await loadState();
+        applyTheme();
+        applyEditorPrefs();
+        setViewMode(state.viewMode);
+        const active = getActiveFile();
+        codeInput.value = active ? active.code : '';
+        pushHistory(true);
+        renderTabs();
+        renderEditorHighlight();
+        runPreview();
+        scheduleViewportReset();
+      })();
 
       // --- Undo/Redo, Formatter, Go-to-Line & Storage Manager Handlers ---
       $('btn-undo').addEventListener('click', doUndo);
@@ -2335,27 +2685,97 @@
         }
       });
 
-      function renderStorageModal() {
+      const selectedExportKeys = new Set();
+      let pendingImportItems = [];
+      const selectedImportKeys = new Set();
+
+      function updateExportSelectionUI(totalCount) {
+        const selCount = selectedExportKeys.size;
+        const bar = $('storage-select-bar');
+        const allChk = $('storage-select-all');
+        const countEl = $('storage-selected-count');
+        const exportBtn = $('btn-export-saves');
+
+        if (totalCount === 0) {
+          bar.style.display = 'none';
+          exportBtn.textContent = '匯出備份 (.json)';
+          exportBtn.disabled = true;
+          exportBtn.style.opacity = '0.5';
+          return;
+        }
+        bar.style.display = 'flex';
+        exportBtn.disabled = false;
+        exportBtn.style.opacity = '1';
+        allChk.checked = selCount === totalCount;
+        allChk.indeterminate = selCount > 0 && selCount < totalCount;
+        countEl.textContent = `已選 ${selCount} / ${totalCount} 個`;
+        exportBtn.textContent = selCount === totalCount
+          ? `匯出全部 (${totalCount})`
+          : `匯出已選 (${selCount})`;
+      }
+
+      function updateImportSelectionUI() {
+        const total = pendingImportItems.length;
+        const sel = selectedImportKeys.size;
+        const allChk = $('import-select-all');
+        allChk.checked = total > 0 && sel === total;
+        allChk.indeterminate = sel > 0 && sel < total;
+        $('import-selected-count').textContent = `已選 ${sel} / ${total} 個`;
+        const btn = $('confirm-import-picker');
+        btn.textContent = sel > 0 ? `匯入已選 (${sel})` : '匯入已選';
+        btn.disabled = sel === 0;
+        btn.style.opacity = sel === 0 ? '0.5' : '1';
+      }
+
+      async function renderStorageModal(resetSelection = false) {
         const list = $('storage-list');
         list.innerHTML = '';
         let totalBytes = 0;
         const saves = [];
-        try {
-          for (let i = 0; i < localStorage.length; i++) {
-            const k = localStorage.key(i);
-            const v = localStorage.getItem(k) || '';
-            totalBytes += (k.length + v.length) * 2;
-            if (k && k.startsWith('ws_app_store_file_')) {
-              const name = decodeURIComponent(k.slice('ws_app_store_file_'.length));
-              saves.push({ key: k, name, bytes: v.length * 2 });
-            }
-          }
-        } catch (e) {}
+
+        state.files.forEach((f) => {
+          totalBytes += ((f.name || '').length + (f.code || '').length) * 2;
+        });
+
+        gameSavesCache.forEach((data, k) => {
+          const jsonStr = JSON.stringify(data || {});
+          const bytes = (k.length + jsonStr.length) * 2;
+          totalBytes += bytes;
+          const name = k.startsWith('ws_app_store_file_')
+            ? decodeURIComponent(k.slice('ws_app_store_file_'.length))
+            : k;
+          saves.push({ key: k, name, bytes });
+        });
+
+        // Clean stale selections
+        const validKeys = new Set(saves.map(s => s.key));
+        Array.from(selectedExportKeys).forEach(k => {
+          if (!validKeys.has(k)) selectedExportKeys.delete(k);
+        });
+        if (resetSelection) {
+          selectedExportKeys.clear();
+          saves.forEach(s => selectedExportKeys.add(s.key));
+        }
 
         const totalKB = (totalBytes / 1024).toFixed(1);
-        const pct = Math.min(100, Math.round((totalBytes / (5120 * 1024)) * 100));
-        $('storage-usage-text').textContent = `${totalKB} KB / 5,120 KB (${pct}%)`;
+        let usageLabel = `${totalKB} KB（IndexedDB）`;
+        let pct = 5;
+        if (navigator.storage && navigator.storage.estimate) {
+          try {
+            const est = await navigator.storage.estimate();
+            if (est && est.quota) {
+              const quotaMB = (est.quota / (1024 * 1024)).toFixed(0);
+              const usedBytes = Math.max(totalBytes, est.usage || 0);
+              const usedKB = (usedBytes / 1024).toFixed(1);
+              pct = Math.min(100, Math.max(1, Math.round((usedBytes / est.quota) * 100)));
+              usageLabel = `${usedKB} KB / ${quotaMB} MB (${pct}%)`;
+            }
+          } catch (e) {}
+        }
+        $('storage-usage-text').textContent = usageLabel;
         $('storage-bar-fill').style.width = pct + '%';
+
+        updateExportSelectionUI(saves.length);
 
         if (saves.length === 0) {
           list.innerHTML = '<div style="font-size:12px;color:var(--text-muted);text-align:center;padding:12px 0;">暫無任何遊戲存檔紀錄</div>';
@@ -2364,45 +2784,161 @@
         saves.forEach((sv) => {
           const row = document.createElement('div');
           row.className = 'storage-row';
-          row.innerHTML = `<div style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><strong>${esc(sv.name)}</strong> <span style="color:var(--text-muted);">(${(sv.bytes / 1024).toFixed(1)} KB)</span></div>`;
+
+          const label = document.createElement('label');
+          label.className = 'storage-row-left';
+          const chk = document.createElement('input');
+          chk.type = 'checkbox';
+          chk.className = 'storage-check';
+          chk.checked = selectedExportKeys.has(sv.key);
+          chk.addEventListener('change', () => {
+            if (chk.checked) selectedExportKeys.add(sv.key);
+            else selectedExportKeys.delete(sv.key);
+            updateExportSelectionUI(saves.length);
+          });
+          const text = document.createElement('div');
+          text.style.cssText = 'min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+          text.innerHTML = `<strong>${esc(sv.name)}</strong> <span style="color:var(--text-muted);">(${(sv.bytes / 1024).toFixed(1)} KB)</span>`;
+          label.appendChild(chk);
+          label.appendChild(text);
+
           const del = document.createElement('button');
           del.className = 'btn';
           del.style.height = '26px';
           del.textContent = '刪除';
-          del.addEventListener('click', () => {
-            try { localStorage.removeItem(sv.key); } catch (e) {}
-            renderStorageModal();
+          del.addEventListener('click', async () => {
+            selectedExportKeys.delete(sv.key);
+            await deleteFileStoreByKey(sv.key);
+            renderStorageModal(false);
             showToast(`已清除 ${sv.name} 存檔`);
           });
+
+          row.appendChild(label);
           row.appendChild(del);
           list.appendChild(row);
         });
       }
 
+      $('storage-select-all').addEventListener('change', (e) => {
+        const checked = e.target.checked;
+        selectedExportKeys.clear();
+        if (checked) {
+          gameSavesCache.forEach((_, k) => selectedExportKeys.add(k));
+        }
+        renderStorageModal(false);
+      });
+
       $('btn-storage').addEventListener('click', () => {
-        renderStorageModal();
+        renderStorageModal(true);
         $('modal-storage').classList.add('open');
       });
       $('close-storage').addEventListener('click', () => $('modal-storage').classList.remove('open'));
 
       $('btn-export-saves').addEventListener('click', () => {
+        if (selectedExportKeys.size === 0) {
+          showToast('請先勾選要匯出的存檔');
+          return;
+        }
         const dump = {};
-        try {
-          for (let i = 0; i < localStorage.length; i++) {
-            const k = localStorage.key(i);
-            if (k && k.startsWith('ws_app_store_file_')) dump[k] = localStorage.getItem(k);
+        let count = 0;
+        gameSavesCache.forEach((data, k) => {
+          if (selectedExportKeys.has(k) && k.startsWith('ws_app_store_file_')) {
+            dump[k] = JSON.stringify(data);
+            count++;
           }
-        } catch (e) {}
+        });
+        if (count === 0) {
+          showToast('沒有符合條件的存檔可匯出');
+          return;
+        }
         const blob = new Blob([JSON.stringify(dump, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = 'web-studio-saves-backup.json';
+        a.download = count === gameSavesCache.size
+          ? 'web-studio-saves-backup.json'
+          : `web-studio-saves-selected-${count}.json`;
         document.body.appendChild(a);
         a.click();
         a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
-        showToast('已匯出全部存檔備份');
+        showToast(`已匯出 ${count} 個存檔備份`);
+      });
+
+      function openImportPicker(items) {
+        pendingImportItems = items;
+        selectedImportKeys.clear();
+        items.forEach(it => selectedImportKeys.add(it.key));
+
+        const list = $('import-picker-list');
+        list.innerHTML = '';
+        items.forEach((it) => {
+          const row = document.createElement('div');
+          row.className = 'storage-row';
+
+          const label = document.createElement('label');
+          label.className = 'storage-row-left';
+          const chk = document.createElement('input');
+          chk.type = 'checkbox';
+          chk.className = 'storage-check';
+          chk.checked = true;
+          chk.addEventListener('change', () => {
+            if (chk.checked) selectedImportKeys.add(it.key);
+            else selectedImportKeys.delete(it.key);
+            updateImportSelectionUI();
+          });
+          const text = document.createElement('div');
+          text.style.cssText = 'min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+          text.innerHTML = `<strong>${esc(it.name)}</strong> <span style="color:var(--text-muted);">(${(it.bytes / 1024).toFixed(1)} KB)</span>`;
+          label.appendChild(chk);
+          label.appendChild(text);
+
+          const badge = document.createElement('span');
+          badge.className = 'storage-badge ' + (it.exists ? 'overwrite' : 'new');
+          badge.textContent = it.exists ? '覆蓋現有' : '新增';
+
+          row.appendChild(label);
+          row.appendChild(badge);
+          list.appendChild(row);
+        });
+
+        updateImportSelectionUI();
+        $('modal-import-picker').classList.add('open');
+      }
+
+      $('import-select-all').addEventListener('change', (e) => {
+        const checked = e.target.checked;
+        selectedImportKeys.clear();
+        if (checked) pendingImportItems.forEach(it => selectedImportKeys.add(it.key));
+        $('import-picker-list').querySelectorAll('input.storage-check').forEach((chk) => {
+          chk.checked = checked;
+        });
+        updateImportSelectionUI();
+      });
+
+      function closeImportPicker() {
+        $('modal-import-picker').classList.remove('open');
+        pendingImportItems = [];
+        selectedImportKeys.clear();
+      }
+      $('close-import-picker').addEventListener('click', closeImportPicker);
+      $('cancel-import-picker').addEventListener('click', closeImportPicker);
+
+      $('confirm-import-picker').addEventListener('click', async () => {
+        let count = 0;
+        for (const it of pendingImportItems) {
+          if (!selectedImportKeys.has(it.key)) continue;
+          gameSavesCache.set(it.key, it.data);
+          if (idb) {
+            await idbPut(STORE_SAVES, { key: it.key, name: it.name, data: it.data, updatedAt: Date.now() });
+          } else {
+            try { localStorage.setItem(it.key, JSON.stringify(it.data)); } catch (err) {}
+          }
+          count++;
+        }
+        closeImportPicker();
+        renderStorageModal(true);
+        showToast(`已還原 ${count} 個存檔至 IndexedDB`);
       });
 
       $('btn-import-saves').addEventListener('click', () => $('import-saves-input').click());
@@ -2413,15 +2949,22 @@
         reader.onload = (ev) => {
           try {
             const obj = JSON.parse(String(ev.target.result || '{}'));
-            let count = 0;
+            const items = [];
             Object.keys(obj).forEach((k) => {
-              if (k.startsWith('ws_app_store_file_')) {
-                localStorage.setItem(k, String(obj[k]));
-                count++;
+              if (!k.startsWith('ws_app_store_file_')) return;
+              const rawVal = obj[k];
+              const data = typeof rawVal === 'string' ? JSON.parse(rawVal) : rawVal;
+              if (data && typeof data === 'object') {
+                const name = decodeURIComponent(k.slice('ws_app_store_file_'.length));
+                const bytes = (k.length + JSON.stringify(data).length) * 2;
+                items.push({ key: k, name, data, bytes, exists: gameSavesCache.has(k) });
               }
             });
-            renderStorageModal();
-            showToast(`已還原 ${count} 個存檔`);
+            if (items.length === 0) {
+              showToast('備份檔入面未搵到有效存檔');
+              return;
+            }
+            openImportPicker(items);
           } catch (err) {
             showToast('備份檔案格式無效');
           }
